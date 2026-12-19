@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 project(ppcpp
     VERSION 0.0.1
@@ -61,11 +62,32 @@ add_subdirectory(${YAML_CPP_DIR})
 
 # INTERNAL LIBRARIES
 
-# LIB: utils
-add_library(utils INTERFACE)
-target_include_directories(utils
+# LIB: config
+set(CONFIG_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/config"
+)
+add_library(config INTERFACE)
+target_include_directories(config
     INTERFACE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/utils/include"
+        ${CONFIG_DIR}/include
+)
+
+# LIB: onnx_session
+set(ONNX_SESSION_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/onnx_session"
+)
+add_library(onnx_session OBJECT
+    ${ONNX_SESSION_DIR}/onnx_session.cpp
+)
+target_include_directories(onnx_session
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(onnx_session
+    PUBLIC
+        config
+        onnxruntime
+        opencv_deps
 )
 
 # LIB: preprocessor
@@ -83,10 +105,7 @@ target_link_libraries(preprocessor
     PUBLIC
         opencv_deps
 )
-set_target_properties(preprocessor
-    PROPERTIES
-        POSITION_INDEPENDENT_CODE ON
-)
+
 
 # LIB: text_recognition
 set(TEXT_RECOGNITION_DIR
@@ -101,22 +120,20 @@ target_include_directories(text_recognition
 )
 target_link_libraries(text_recognition
     PUBLIC
-        preprocessor
         opencv_deps
         onnxruntime
-        utils
+        preprocessor
+    PRIVATE
+        onnx_session
         yaml-cpp::yaml-cpp
         ${PROJECT_NAME}_config
-)
-set_target_properties(text_recognition
-    PROPERTIES
-        POSITION_INDEPENDENT_CODE ON
 )
 
 # FINAL LIB: ${PROJECT_NAME}_static, ${PROJECT_NAME}_shared
 set(PPCPP_OBJECTS
     $<TARGET_OBJECTS:preprocessor>
     $<TARGET_OBJECTS:text_recognition>
+    $<TARGET_OBJECTS:onnx_session>
 )
 
 # Static library
@@ -134,13 +151,16 @@ foreach(target ${PROJECT_NAME}_static ${PROJECT_NAME}_shared)
     target_include_directories(${target} PUBLIC
         "${PREPROCESSOR_DIR}/include"
         "${TEXT_RECOGNITION_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
     )
 
-    target_link_libraries(${target} PUBLIC
-        opencv_deps
-        onnxruntime
-        yaml-cpp::yaml-cpp
-        utils
+    target_link_libraries(${target}
+        PUBLIC
+            opencv_deps
+            onnxruntime
+            config
+        PRIVATE
+            yaml-cpp::yaml-cpp
     )
 
 endforeach()
@@ -161,6 +181,8 @@ if(BUILD_DEV)
     )
 
     target_link_libraries(dev
-        ${PROJECT_NAME}_static
+        PRIVATE
+            ${PROJECT_NAME}_static
+            yaml-cpp::yaml-cpp
     )
 endif()

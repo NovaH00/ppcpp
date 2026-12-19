@@ -4,6 +4,7 @@
 #include <opencv2/core.hpp>
 #include "preprocessor.hpp"
 
+namespace ppcpp {
 
 class PPOCRv6Preprocessor: public Preprocessor {
 public:
@@ -20,3 +21,5 @@ private:
     static constexpr int imgH = 48;
     static constexpr int max_imgW = 3200;
 };
+
+} // namespace ppcpp

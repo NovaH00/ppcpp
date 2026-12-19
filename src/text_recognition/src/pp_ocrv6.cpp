@@ -5,7 +5,9 @@
 #include <yaml-cpp/yaml.h>
 #include <preprocessor/pp_ocrv6.hpp>
 #include <text_recognition/pp_ocrv6.hpp>
-#include <utils/onnx_tensor.hpp>
+#include <config/model_config.hpp>
+
+namespace ppcpp {
 
 using std::vector;
 using std::string;
@@ -40,13 +42,26 @@ constexpr string get_model_config_path(PPOCRv6Variant variant) {
     return get_model_dir(variant) + "/inference.yml";
 }
 
+static Ort::SessionOptions make_session_options(
+    int intra_op_num_threads
+) {
+    Ort::SessionOptions options;
+
+    options.SetGraphOptimizationLevel(
+        GraphOptimizationLevel::ORT_ENABLE_ALL
+    );
+
+    options.SetIntraOpNumThreads(intra_op_num_threads);
+
+    return options;
+}
+
 } // namespace
 
-Self::PPOCRv6TextRecognition(PPOCRv6Variant variant):
-    m_env(ORT_LOGGING_LEVEL_WARNING, "PPOCRv6TextRecognition"),
-    m_options(),
-    m_session(m_env, get_model_path(variant).c_str(), m_options)
-{
+Self::PPOCRv6TextRecognition(
+    PPOCRv6Variant variant,
+    ModelConfig config
+): m_onnx_session(get_model_path(variant), config) {
     // ID 0 is the CTC blank token, added by CTCLabelDecode.add_special_char().
     // The label text itself doesn't matter because ID 0 is dropped during decode.
     m_charset.push_back("[BLANK]");
@@ -84,12 +99,6 @@ Self::PPOCRv6TextRecognition(PPOCRv6Variant variant):
     }
 }
 
-Self::PPOCRv6TextRecognition(const string& model_path):
-    m_env(ORT_LOGGING_LEVEL_WARNING, "PPOCRv6TextRecognition"),
-    m_options(),
-    m_session(m_env, model_path.c_str(), m_options)
-{}
-
 const string& Self::id_to_label(int id) const {
     if (id < 0 || id >= static_cast<int>(m_charset.size())) {
         throw std::out_of_range(
@@ -110,20 +119,16 @@ int Self::label_to_id(const string& label) const {
 }
 
 vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
-    Mat chw = m_preprocessor.preprocess(images);
+    if (images.empty()) {
+        throw std::invalid_argument("images cannot be empty");
+    }
 
-    auto input_tensor = utils::make_tensor(chw);
+    Mat batch = m_preprocessor.preprocess(images);;
+    TensorInput input = make_tensor_input(batch, "x");
 
-    const char* input_names[] = {"x"};
-    const char* output_names[] = {"fetch_name_0"};
-
-    auto outputs = m_session.Run(
-        Ort::RunOptions(nullptr),
-        input_names,
-        &input_tensor,
-        1,
-        output_names,
-        1
+    vector<Ort::Value> outputs = m_onnx_session.run(
+        {input},
+        {"fetch_name_0"}
     );
 
     Ort::Value& output = outputs[0];
@@ -138,6 +143,7 @@ vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
     const int64_t N = shape[0];
     const int64_t T = shape[1];
     const int64_t V = shape[2];
+
     if (V != static_cast<int64_t>(m_charset.size())) {
         throw std::runtime_error(
             "Output vocab size mismatch: model has " + std::to_string(V) +
@@ -153,9 +159,15 @@ vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
     std::vector<RecognitionResult> results;
     results.reserve(static_cast<size_t>(N));
 
+    string accumulated_text;
+    vector<RecognizedToken> accumulated_tokens;
+    accumulated_tokens.reserve(T);
+
     for (int64_t n = 0; n < N; ++n) {
-        std::string text;
-        double score_sum = 0.0;
+        accumulated_text.clear();
+        accumulated_tokens.clear();
+
+        double confidence_sum = 0.0;
         int64_t kept = 0;
         int prev_id = -1;
 
@@ -176,19 +188,31 @@ vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
             // 1. Ignore blank token (id 0).
             // 2. Collapse consecutive duplicate IDs.
             if (best_id != 0 && best_id != prev_id) {
-                text += id_to_label(best_id);
-                score_sum += best_prob;
+                auto current_token = id_to_label(best_id);
+                accumulated_text += current_token;
+
+                accumulated_tokens.push_back(RecognizedToken{
+                    current_token,
+                    best_id,
+                    best_prob
+                });
+
+                confidence_sum += best_prob;
                 ++kept;
             }
 
             prev_id = best_id;
         }
 
-        const float score = kept > 0
-            ? static_cast<float>(score_sum / kept)
+        const float avg_confidence = kept > 0
+            ? static_cast<float>(confidence_sum / kept)
             : 0.0f;
 
-        results.push_back({std::move(text), score});
+        results.push_back(RecognitionResult{
+            std::move(accumulated_text),
+            std::move(accumulated_tokens),
+            avg_confidence,
+        });
     }
 
     return results;
@@ -212,3 +236,5 @@ vector<RecognitionResult> Self::predict(
 
     return predict(images);
 }
+
+} // namespace ppcpp

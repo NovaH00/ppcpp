@@ -2,6 +2,8 @@
 #include <opencv2/imgproc.hpp>
 #include <preprocessor/pp_ocrv6.hpp>
 
+namespace ppcpp {
+
 using Self = PPOCRv6Preprocessor;
 
 cv::Mat Self::resize_norm_img(const cv::Mat& image) {
@@ -113,3 +115,5 @@ cv::Mat Self::preprocess(const std::vector<cv::Mat>& images) {
 cv::Mat Self::preprocess(const cv::Mat& image) {
     return preprocess(std::vector<cv::Mat>{image});
 }
+
+} // namespace ppcpp

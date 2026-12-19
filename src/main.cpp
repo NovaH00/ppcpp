@@ -8,17 +8,14 @@
 #include <onnxruntime_cxx_api.h>
 #include <text_recognition/pp_ocrv6.hpp>
 
-int main2() {
-    auto img = cv::imread("word.png");
-    auto model = PPOCRv6TextRecognition("pp_ocrv6_rec.onnx");
-}
-
-
-
 int main() {
     auto img = cv::imread("word.png");
-    auto model = PPOCRv6TextRecognition(PPOCRv6Variant::SMALL);
+    ppcpp::ModelConfig config = {};
+    auto model = ppcpp::PPOCRv6TextRecognition(
+        ppcpp::PPOCRv6Variant::MEDIUM
+    );
 
-    auto res = model.predict(img);
-    std::println("text: {} | conf: {}", res.text, res.score);
+    auto results = model.predict({img, img, img, img, img});
+
+    return 0;
 }
