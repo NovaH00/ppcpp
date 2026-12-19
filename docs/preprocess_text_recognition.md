@@ -69,3 +69,15 @@ Source: [onnxruntime_runner.py](file:///home/nova/src/playground/python/.venv/li
 
 1. Ensure the tensor is C-contiguous with `np.ascontiguousarray`.
 2. Pass the `float32` `(N, 3, 48, W)` BGR tensor directly to `session.run(...)` with no further image transforms.
+
+## C++ implementation (ppcpp)
+
+Implemented in `src/text_recognition/`:
+
+- `include/text_recognition/pp_ocrv6.hpp`: `ppcpp::PPOCRv6Preprocessor` and
+  `ppcpp::PPOCRv6TextRecognition`.
+- `src/pp_ocrv6_preprocessor.cpp`: `resize_norm_img`, `to_batch`, and
+  `preprocess` mirror the steps above (height 48, BGR, `[-1, 1]` normalization,
+  CHW layout, right-padding to the batch max width).
+- `src/pp_ocrv6.cpp`: loads `inference.yml`, runs `ONNXSession`, and performs
+  greedy CTC decoding on the `[N, T, V]` output.

@@ -1,19 +1,34 @@
+#include <text_recognition/pp_ocrv6.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <stdexcept>
+#include <vector>
+
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
-#include <preprocessor/pp_ocrv6.hpp>
 
 namespace ppcpp {
 
 using Self = PPOCRv6Preprocessor;
 
-cv::Mat Self::resize_norm_img(const cv::Mat& image) {
-    CV_Assert(!image.empty() && image.channels() == 3);
+cv::Mat Self::resize_norm_img(const cv::Mat& image) const {
+    if (image.empty()) {
+        throw std::invalid_argument("Recognition input image is empty");
+    }
 
-    int h = image.rows;
-    int w = image.cols;
+    if (image.channels() != 3) {
+        throw std::invalid_argument(
+            "Recognition input image must be a 3-channel BGR image"
+        );
+    }
+
+    const int h = image.rows;
+    const int w = image.cols;
 
     // 1. Target width
-    float max_wh_ratio = std::max(
+    const float max_wh_ratio = std::max(
         320.0f / 48.0f,
         static_cast<float>(w) / static_cast<float>(h)
     );
@@ -34,13 +49,15 @@ cv::Mat Self::resize_norm_img(const cv::Mat& image) {
         cv::resize(image, hwc, cv::Size(resized_w, imgH));
     }
 
-    // 3. Cast to float32 (values still 0–255, BGR order)
+    // 3. Cast to float32 (values still 0-255, BGR order)
     hwc.convertTo(hwc, CV_32F);
 
     // 4+5 fused: HWC -> CHW + normalize to [-1, 1], zero-padded to (3, 48, imgW)
     int outSizes[] = {3, imgH, imgW};
     cv::Mat out = cv::Mat::zeros(3, outSizes, CV_32F);
-    CV_Assert(out.isContinuous());
+    if (!out.isContinuous()) {
+        throw std::runtime_error("Recognition output Mat must be continuous");
+    }
 
     const int outPlane = imgH * imgW;
     float* dst = out.ptr<float>();
@@ -49,7 +66,7 @@ cv::Mat Self::resize_norm_img(const cv::Mat& image) {
         const cv::Vec3f* src = hwc.ptr<cv::Vec3f>(y);
         for (int x = 0; x < resized_w; ++x) {
             const cv::Vec3f& p = src[x];
-            int base = y * imgW + x;
+            const int base = y * imgW + x;
             dst[0 * outPlane + base] = (p[0] / 255.0f - 0.5f) / 0.5f;
             dst[1 * outPlane + base] = (p[1] / 255.0f - 0.5f) / 0.5f;
             dst[2 * outPlane + base] = (p[2] / 255.0f - 0.5f) / 0.5f;
@@ -59,14 +76,19 @@ cv::Mat Self::resize_norm_img(const cv::Mat& image) {
     return out;  // shape (3, 48, imgW), continuous, right-padded with 0.0
 }
 
-cv::Mat Self::to_batch(const std::vector<cv::Mat>& imgs) {
-    CV_Assert(!imgs.empty());
+cv::Mat Self::to_batch(const std::vector<cv::Mat>& imgs) const {
+    if (imgs.empty()) {
+        throw std::invalid_argument("Recognition input batch is empty");
+    }
 
     int max_w = 0;
     for (const auto& img : imgs) {
-        CV_Assert(img.dims == 3 && img.isContinuous());
-        CV_Assert(img.type() == CV_32F);
-        CV_Assert(img.size[0] == 3 && img.size[1] == imgH);
+        if (img.dims != 3 || !img.isContinuous() || img.type() != CV_32F ||
+            img.size[0] != 3 || img.size[1] != imgH) {
+            throw std::invalid_argument(
+                "Recognition preprocessed image has invalid format"
+            );
+        }
         max_w = std::max(max_w, img.size[2]);
     }
 
@@ -74,7 +96,9 @@ cv::Mat Self::to_batch(const std::vector<cv::Mat>& imgs) {
     const int N = static_cast<int>(imgs.size());
     int batchSizes[] = {N, 3, imgH, max_w};
     cv::Mat batch = cv::Mat::zeros(4, batchSizes, CV_32F);
-    CV_Assert(batch.isContinuous());
+    if (!batch.isContinuous()) {
+        throw std::runtime_error("Recognition batch Mat must be continuous");
+    }
 
     const int plane_img = 3 * imgH * max_w;
     const int plane_c = imgH * max_w;
@@ -91,7 +115,7 @@ cv::Mat Self::to_batch(const std::vector<cv::Mat>& imgs) {
                 std::memcpy(
                     bdst + i * plane_img + c * plane_c + y * max_w,
                     sdata + c * src_plane + y * w,
-                    static_cast<size_t>(w) * sizeof(float)
+                    static_cast<std::size_t>(w) * sizeof(float)
                 );
             }
         }
@@ -100,8 +124,10 @@ cv::Mat Self::to_batch(const std::vector<cv::Mat>& imgs) {
     return batch;  // shape (N, 3, 48, max_w), continuous float32, right-padded with 0.0
 }
 
-cv::Mat Self::preprocess(const std::vector<cv::Mat>& images) {
-    CV_Assert(!images.empty());
+cv::Mat Self::preprocess(const std::vector<cv::Mat>& images) const {
+    if (images.empty()) {
+        throw std::invalid_argument("Recognition input images cannot be empty");
+    }
 
     std::vector<cv::Mat> normed;
     normed.reserve(images.size());
@@ -112,7 +138,7 @@ cv::Mat Self::preprocess(const std::vector<cv::Mat>& images) {
     return to_batch(normed);
 }
 
-cv::Mat Self::preprocess(const cv::Mat& image) {
+cv::Mat Self::preprocess(const cv::Mat& image) const {
     return preprocess(std::vector<cv::Mat>{image});
 }
 

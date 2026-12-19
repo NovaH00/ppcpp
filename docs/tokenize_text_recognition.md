@@ -126,3 +126,11 @@ self.characters = ["", *alphabet.split("\n"), " "]
 ```
 
 The local `model.onnx` has no metadata, so the Ultralytics recognizer would not get the mapping from it directly. It requires an Ultralytics-exported ONNX with embedded `character` metadata, or a separate `inference.yml` as PaddleX uses.
+
+## C++ implementation (ppcpp)
+
+`ppcpp::PPOCRv6TextRecognition` loads the charset from
+`PostProcess.character_dict` in `inference.yml`, prepends the blank token at ID
+0, and appends a space token when `use_space_char` is true (default). The
+mapping is exposed via `id_to_label(int)` and `label_to_id(const std::string&)`;
+CTC greedy decoding is implemented in `src/text_recognition/src/pp_ocrv6.cpp`.

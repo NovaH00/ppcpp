@@ -1,11 +1,11 @@
+#include <stdexcept>
+#include <string>
 #include <vector>
 #include <opencv2/core.hpp>
-#include <opencv2/imgproc.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <yaml-cpp/yaml.h>
-#include <preprocessor/pp_ocrv6.hpp>
+#include <config/data_path.hpp>
 #include <text_recognition/pp_ocrv6.hpp>
-#include <config/model_config.hpp>
 
 namespace ppcpp {
 
@@ -17,49 +17,35 @@ using Self = PPOCRv6TextRecognition;
 
 namespace {
 
-constexpr string get_model_dir(PPOCRv6Variant variant) {
-    auto base = string(PPCPP_DATA_DIR) + "/models";
+string get_model_dir(PPOCRv6TRVariant variant) {
+    const string base = (data_dir() / "models").string();
 
     switch (variant) {
-        case PPOCRv6Variant::MEDIUM:
+        case PPOCRv6TRVariant::MEDIUM:
             return base + "/PP-OCRv6_medium_rec_onnx";
 
-        case PPOCRv6Variant::SMALL:
+        case PPOCRv6TRVariant::SMALL:
             return base + "/PP-OCRv6_small_rec_onnx";
 
-        case PPOCRv6Variant::TINY:
+        case PPOCRv6TRVariant::TINY:
             return base + "/PP-OCRv6_tiny_rec_onnx";
     }
 
-    std::unreachable();
+    throw std::invalid_argument("Invalid PP-OCRv6 recognition variant");
 }
 
-constexpr string get_model_path(PPOCRv6Variant variant) {
+string get_model_path(PPOCRv6TRVariant variant) {
     return get_model_dir(variant) + "/inference.onnx";
 }
 
-constexpr string get_model_config_path(PPOCRv6Variant variant) {
+string get_model_config_path(PPOCRv6TRVariant variant) {
     return get_model_dir(variant) + "/inference.yml";
-}
-
-static Ort::SessionOptions make_session_options(
-    int intra_op_num_threads
-) {
-    Ort::SessionOptions options;
-
-    options.SetGraphOptimizationLevel(
-        GraphOptimizationLevel::ORT_ENABLE_ALL
-    );
-
-    options.SetIntraOpNumThreads(intra_op_num_threads);
-
-    return options;
 }
 
 } // namespace
 
 Self::PPOCRv6TextRecognition(
-    PPOCRv6Variant variant,
+    PPOCRv6TRVariant variant,
     ModelConfig config
 ): m_onnx_session(get_model_path(variant), config) {
     // ID 0 is the CTC blank token, added by CTCLabelDecode.add_special_char().
@@ -123,7 +109,7 @@ vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
         throw std::invalid_argument("images cannot be empty");
     }
 
-    Mat batch = m_preprocessor.preprocess(images);;
+    Mat batch = m_preprocessor.preprocess(images);
     TensorInput input = make_tensor_input(batch, "x");
 
     vector<Ort::Value> outputs = m_onnx_session.run(
@@ -223,18 +209,26 @@ RecognitionResult Self::predict(const cv::Mat& image) {
 }
 
 RecognitionResult Self::predict(const std::string& image_path) {
-    return predict(cv::imread(image_path));
+    cv::Mat image = cv::imread(image_path);
+
+    if (image.empty()) {
+        throw std::invalid_argument("Failed to read image: " + image_path);
+    }
+
+    return predict(image);
 }
 
 vector<RecognitionResult> Self::predict(
     const vector<string>& image_paths
 ) {
-    vector<Mat> images;
-    for (auto path: image_paths) {
-        images.push_back(cv::imread(path));
+    vector<RecognitionResult> results;
+    results.reserve(image_paths.size());
+
+    for (const string& image_path : image_paths) {
+        results.push_back(predict(image_path));
     }
 
-    return predict(images);
+    return results;
 }
 
 } // namespace ppcpp

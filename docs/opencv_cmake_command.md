@@ -8,7 +8,7 @@ OPENCV_INSTALLATION_PATH=/home/nova/src/programming/ppcpp/thirdparty/opencv
 cmake -S . -B build \
   -D CMAKE_BUILD_TYPE=Release \
   -D CMAKE_INSTALL_PREFIX="${OPENCV_INSTALLATION_PATH}" \
-  -D BUILD_LIST=core,imgproc,imgcodecs \
+  -D BUILD_LIST=core,imgproc,imgcodecs,geometry \
   -D BUILD_SHARED_LIBS=OFF \
   -D BUILD_opencv_world=OFF \
   -D BUILD_opencv_apps=OFF \
@@ -65,10 +65,11 @@ Integrate with cmake
 
 ```cmake
 set(OpenCV_DIR "${OPENCV_INSTALLATION_PATH}")
-find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs geometry)
 target_link_libraries(myapp PRIVATE OpenCV::core OpenCV::imgproc
-OpenCV::imgcodecs)
+  OpenCV::imgcodecs OpenCV::geometry)
 ```
 
-
-
+Note: OpenCV 5 moved `minAreaRect`, `contourArea`, `arcLength` and
+`getPerspectiveTransform` into the `geometry` module, so text detection and
+the demo require it in addition to `core`, `imgproc`, and `imgcodecs`.
