@@ -114,18 +114,18 @@ int Self::label_to_id(const string& label) const {
    return it->second;
 }
 
-vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
-    if (images.empty()) {
-        throw std::invalid_argument("images cannot be empty");
-    }
-
-    Mat batch = m_preprocessor.preprocess(images);
-    TensorInput input = make_tensor_input(batch, "x");
+RecognitionResult Self::predict(const cv::Mat& image) {
+    Mat blob = m_preprocessor.preprocess(image);
+    TensorInput input = make_tensor_input(blob, "x");
 
     vector<Ort::Value> outputs = m_onnx_session.run(
         {input},
         {"fetch_name_0"}
     );
+
+    if (outputs.empty()) {
+        throw std::runtime_error("Recognition model returned no outputs");
+    }
 
     Ort::Value& output = outputs[0];
 
@@ -133,12 +133,16 @@ vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
     auto shape = info.GetShape();
 
     if (shape.size() != 3) {
-        throw std::runtime_error("Expected output shape [N, T, V]");
+        throw std::runtime_error("Expected output shape [1, T, V]");
     }
 
     const int64_t N = shape[0];
     const int64_t T = shape[1];
     const int64_t V = shape[2];
+
+    if (N != 1) {
+        throw std::runtime_error("Expected batch size 1");
+    }
 
     if (V != static_cast<int64_t>(m_charset.size())) {
         throw std::runtime_error(
@@ -147,75 +151,73 @@ vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
         );
     }
 
-    if (N != static_cast<int64_t>(images.size())) {
-        throw std::runtime_error("Batch size mismatch");
-    }
-
     const float* data = output.GetTensorData<float>();
-    std::vector<RecognitionResult> results;
-    results.reserve(static_cast<size_t>(N));
 
     string accumulated_text;
     vector<RecognizedToken> accumulated_tokens;
     accumulated_tokens.reserve(T);
 
-    for (int64_t n = 0; n < N; ++n) {
-        accumulated_text.clear();
-        accumulated_tokens.clear();
+    double confidence_sum = 0.0;
+    int64_t kept = 0;
+    int prev_id = -1;
 
-        double confidence_sum = 0.0;
-        int64_t kept = 0;
-        int prev_id = -1;
+    for (int64_t t = 0; t < T; ++t) {
+        const float* row = data + t * V;
 
-        for (int64_t t = 0; t < T; ++t) {
-            const float* row = data + (n * T + t) * V;
+        int best_id = 0;
+        float best_prob = row[0];
 
-            int best_id = 0;
-            float best_prob = row[0];
-
-            for (int64_t v = 1; v < V; ++v) {
-                if (row[v] > best_prob) {
-                    best_prob = row[v];
-                    best_id = static_cast<int>(v);
-                }
+        for (int64_t v = 1; v < V; ++v) {
+            if (row[v] > best_prob) {
+                best_prob = row[v];
+                best_id = static_cast<int>(v);
             }
-
-            // CTC greedy decoding:
-            // 1. Ignore blank token (id 0).
-            // 2. Collapse consecutive duplicate IDs.
-            if (best_id != 0 && best_id != prev_id) {
-                auto current_token = id_to_label(best_id);
-                accumulated_text += current_token;
-
-                accumulated_tokens.push_back(RecognizedToken{
-                    current_token,
-                    best_id,
-                    best_prob
-                });
-
-                confidence_sum += best_prob;
-                ++kept;
-            }
-
-            prev_id = best_id;
         }
 
-        const float avg_confidence = kept > 0
-            ? static_cast<float>(confidence_sum / kept)
-            : 0.0f;
+        // CTC greedy decoding:
+        // 1. Ignore blank token (id 0).
+        // 2. Collapse consecutive duplicate IDs.
+        if (best_id != 0 && best_id != prev_id) {
+            auto current_token = id_to_label(best_id);
+            accumulated_text += current_token;
 
-        results.push_back(RecognitionResult{
-            std::move(accumulated_text),
-            std::move(accumulated_tokens),
-            avg_confidence,
-        });
+            accumulated_tokens.push_back(RecognizedToken{
+                current_token,
+                best_id,
+                best_prob
+            });
+
+            confidence_sum += best_prob;
+            ++kept;
+        }
+
+        prev_id = best_id;
+    }
+
+    const float avg_confidence = kept > 0
+        ? static_cast<float>(confidence_sum / kept)
+        : 0.0f;
+
+    return RecognitionResult{
+        std::move(accumulated_text),
+        std::move(accumulated_tokens),
+        avg_confidence,
+    };
+}
+
+vector<RecognitionResult> Self::predict(const vector<Mat>& images) {
+    if (images.empty()) {
+        throw std::invalid_argument("images cannot be empty");
+    }
+
+    vector<RecognitionResult> results;
+    results.reserve(images.size());
+
+    for (const Mat& image : images) {
+        results.push_back(predict(image));
     }
 
     return results;
-}
-
-RecognitionResult Self::predict(const cv::Mat& image) {
-    return predict(vector<Mat>{image}).front();
 }
 
 RecognitionResult Self::predict(const std::string& image_path) {

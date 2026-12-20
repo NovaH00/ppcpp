@@ -20,7 +20,7 @@ src/
       pp_ocrv6.hpp              # PPOCRv6Preprocessor + PPOCRv6TextRecognition
     src/
       pp_ocrv6.cpp              # Model paths, charset loading, CTC decoding
-      pp_ocrv6_preprocessor.cpp # Resize/normalize/batch preprocessing
+      pp_ocrv6_preprocessor.cpp # Resize/normalize preprocessing
   image/                        # ImageView (non-owning raw BGR image view)
     include/image/image_view.hpp
   ocr_pipeline/                 # Detection -> crop -> recognition orchestration
@@ -189,9 +189,9 @@ for (const auto& box : result.text_boxes) {
 
 Both constructors accept an optional `ppcpp::ModelConfig` for ONNX Runtime
 session settings. Validation failures throw `std::invalid_argument` (or
-`std::out_of_range`/`std::invalid_argument` for charset lookups). Detection
-batch prediction processes images one at a time because detection
-preprocessing does not pad images to a common size.
+`std::out_of_range`/`std::invalid_argument` for charset lookups). Vector
+overloads process each image independently (`predict(vector)` loops over
+single-image `predict` calls).
 
 ## Further reading
 

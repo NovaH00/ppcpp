@@ -3,7 +3,6 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <filesystem>
-#include <string>
 #include <system_error>
 
 namespace ppcpp {

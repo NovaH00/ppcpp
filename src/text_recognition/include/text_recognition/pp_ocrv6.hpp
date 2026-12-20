@@ -24,27 +24,13 @@ enum class PPOCRv6TRVariant {
 /**
  * Preprocessor for PP-OCRv6 text recognition inputs.
  *
- * Resizes each image to height 48, normalizes to [-1, 1] in BGR order,
- * converts HWC to CHW and right-pads a batch to a common width.
+ * Resizes an image to height 48, normalizes to [-1, 1] in BGR order,
+ * converts HWC to CHW and returns a single-image NCHW float32 blob.
  */
 class PPOCRv6Preprocessor {
 public:
     PPOCRv6Preprocessor() = default;
     ~PPOCRv6Preprocessor() = default;
-
-    /**
-     * Preprocesses a batch of BGR text-line images.
-     *
-     * Args:
-     *     images: Input images; must be non-empty 3-channel BGR images.
-     *
-     * Returns:
-     *     CV_32F blob of shape (N, 3, 48, max_imgW), right-padded with 0.
-     *
-     * Throws:
-     *     std::invalid_argument: If the batch or an image is invalid.
-     */
-    cv::Mat preprocess(const std::vector<cv::Mat>& images) const;
 
     /**
      * Preprocesses a single BGR text-line image.
@@ -53,7 +39,7 @@ public:
      *     image: Input 3-channel BGR image.
      *
      * Returns:
-     *     CV_32F blob of shape (1, 3, 48, imgW).
+     *     CV_32F blob of shape (1, 3, 48, imgW), right-padded with 0.
      *
      * Throws:
      *     std::invalid_argument: If the image is invalid.
@@ -62,7 +48,6 @@ public:
 
 private:
     cv::Mat resize_norm_img(const cv::Mat& image) const;
-    cv::Mat to_batch(const std::vector<cv::Mat>& imgs) const;
 
     static constexpr int imgH = 48;
     static constexpr int max_imgW = 3200;

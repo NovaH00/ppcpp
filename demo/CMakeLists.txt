@@ -1,8 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
 
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(ppcpp_demo LANGUAGES C CXX)
 
@@ -30,3 +35,13 @@ target_compile_options(ppcpp_demo PRIVATE
 )
 
 target_link_libraries(ppcpp_demo PRIVATE ppcpp::ppcpp)
+
+add_executable(ppcpp_benchmark benchmark.cpp)
+
+target_compile_options(ppcpp_benchmark PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+target_link_libraries(ppcpp_benchmark PRIVATE ppcpp::ppcpp)
