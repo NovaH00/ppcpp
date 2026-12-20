@@ -21,6 +21,8 @@ src/
     src/
       pp_ocrv6.cpp              # Model paths, charset loading, CTC decoding
       pp_ocrv6_preprocessor.cpp # Resize/normalize/batch preprocessing
+  image/                        # ImageView (non-owning raw BGR image view)
+    include/image/image_view.hpp
   ocr_pipeline/                 # Detection -> crop -> recognition orchestration
     include/ocr_pipeline/
       ocr_pipeline.hpp          # OCRPipeline, OCRResult, OCRLine, OCRPipelineConfig
@@ -95,6 +97,7 @@ build/dist/
   licenses/                     # Full third-party license texts
   data/                         # Model files and inference.yml metadata
   include/
+    image/                      # image_view.hpp
     config/                     # model_config.hpp, data_path.hpp
     onnx_session/               # onnx_session.hpp
     text_recognition/           # public recognition headers
@@ -209,3 +212,39 @@ detected quad, runs recognition, filters by confidence if configured, and return
 `OCRResult` lines sorted in reading order. Each `OCRLine` contains the original
 `DetectedTextBox` coordinates, recognized text, token details, and both
 detection and recognition confidences.
+
+### Raw image views (`ImageView`)
+
+`ppcpp::ImageView` (header `<image/image_view.hpp>`) is a non-owning 8-bit BGR
+image view. It wraps raw buffers such as camera frames, screenshots or buffers
+from other vision libraries without exposing OpenCV types in the call:
+
+```cpp
+#include <image/image_view.hpp>
+
+// pixels: 8-bit BGR buffer, tightly packed or row-strided
+ppcpp::ImageView view(
+    pixels.data(), // const std::uint8_t*
+    width,
+    height,
+    stride_bytes   // optional, defaults to width * 3
+);
+
+ppcpp::OCRPipeline pipeline(
+    std::make_unique<ppcpp::PPOCRv6TextDetection>(),
+    std::make_unique<ppcpp::PPOCRv6TextRecognition>()
+);
+
+ppcpp::OCRResult result = pipeline.predict(view);
+```
+
+- Constructor validation (throws `std::invalid_argument`): non-null data,
+  positive width/height, and stride at least `width * 3`.
+- Accessors: `data()`, `width()`, `height()`, `stride_bytes()`.
+- The view does not own memory; the underlying buffer must stay valid until
+  `predict()` returns.
+- Overloads are available on `TextDetection`, `TextRecognition`,
+  `PPOCRv6TextDetection`, `PPOCRv6TextRecognition`, and `OCRPipeline` for both
+  single `ImageView` and `vector<ImageView>` inputs. They are additive: the
+  existing `cv::Mat` and file-path overloads remain unchanged and source/ABI
+  compatible.

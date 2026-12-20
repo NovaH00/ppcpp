@@ -99,6 +99,8 @@ public:
     PPOCRv6TextRecognition(const PPOCRv6TextRecognition&) = delete;
     PPOCRv6TextRecognition& operator=(const PPOCRv6TextRecognition&) = delete;
 
+    using TextRecognition::predict;
+
     RecognitionResult predict(const Mat& image) override;
 
     vector<RecognitionResult> predict(

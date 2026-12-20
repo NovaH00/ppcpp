@@ -15,6 +15,16 @@ namespace ppcpp {
 
 namespace {
 
+cv::Mat image_view_to_mat(const ImageView& image) {
+    return cv::Mat(
+        image.height(),
+        image.width(),
+        CV_8UC3,
+        const_cast<std::uint8_t*>(image.data()),
+        static_cast<std::size_t>(image.stride_bytes())
+    );
+}
+
 float point_distance(
     const ImagePoint& a,
     const ImagePoint& b
@@ -209,6 +219,23 @@ std::vector<OCRResult> OCRPipeline::predict(
 
     for (const std::string& image_path : image_paths) {
         results.push_back(predict(image_path));
+    }
+
+    return results;
+}
+
+OCRResult OCRPipeline::predict(const ImageView& image) const {
+    return predict(image_view_to_mat(image));
+}
+
+std::vector<OCRResult> OCRPipeline::predict(
+    const std::vector<ImageView>& images
+) const {
+    std::vector<OCRResult> results;
+    results.reserve(images.size());
+
+    for (const ImageView& image : images) {
+        results.push_back(predict(image));
     }
 
     return results;

@@ -3,6 +3,7 @@
 #include <vector>
 #include <string>
 #include <opencv2/core.hpp>
+#include <image/image_view.hpp>
 
 namespace ppcpp {
 
@@ -54,6 +55,30 @@ public:
     virtual RecognitionResult predict(
         const Mat& image
     ) = 0;
+
+    /**
+     * Recognizes a single 8-bit BGR image view.
+     *
+     * Args:
+     *     image: Non-owning BGR image view.
+     *
+     * Returns:
+     *     Recognition result for the image.
+     */
+    RecognitionResult predict(const ImageView& image);
+
+    /**
+     * Recognizes a batch of 8-bit BGR image views.
+     *
+     * Args:
+     *     images: Non-owning BGR image views.
+     *
+     * Returns:
+     *     One RecognitionResult per image view, in input order.
+     */
+    vector<RecognitionResult> predict(
+        const vector<ImageView>& images
+    );
 
     /**
      * Recognizes a batch of images loaded from disk.

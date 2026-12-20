@@ -3,6 +3,7 @@
 #include <vector>
 #include <string>
 #include <opencv2/core.hpp>
+#include <image/image_view.hpp>
 
 namespace ppcpp {
 
@@ -60,6 +61,30 @@ public:
     virtual DetectionResult predict(
         const Mat& image
     ) = 0;
+
+    /**
+     * Detects text boxes in a single 8-bit BGR image view.
+     *
+     * Args:
+     *     image: Non-owning BGR image view.
+     *
+     * Returns:
+     *     Detection result for the image.
+     */
+    DetectionResult predict(const ImageView& image);
+
+    /**
+     * Detects text boxes in a batch of 8-bit BGR image views.
+     *
+     * Args:
+     *     images: Non-owning BGR image views.
+     *
+     * Returns:
+     *     One DetectionResult per image view, in input order.
+     */
+    vector<DetectionResult> predict(
+        const vector<ImageView>& images
+    );
 
     /**
      * Detects text boxes in a batch of images loaded from disk.

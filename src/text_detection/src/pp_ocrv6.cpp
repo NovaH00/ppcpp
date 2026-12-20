@@ -42,6 +42,16 @@ std::string get_model_config_path(PPOCRv6TDVariant variant) {
     return get_model_dir(variant) + "/inference.yml";
 }
 
+cv::Mat image_view_to_mat(const ImageView& image) {
+    return cv::Mat(
+        image.height(),
+        image.width(),
+        CV_8UC3,
+        const_cast<std::uint8_t*>(image.data()),
+        static_cast<std::size_t>(image.stride_bytes())
+    );
+}
+
 DetectionConfig load_detection_config(const std::string& path) {
     DetectionConfig config;
 
@@ -364,6 +374,27 @@ std::vector<DetectionResult> PPOCRv6TextDetection::predict(
 
     for (const std::string& image_path : image_paths) {
         results.push_back(predict(image_path));
+    }
+
+    return results;
+}
+
+// ------------------------------------------------------------
+// TextDetection convenience overloads
+// ------------------------------------------------------------
+
+DetectionResult TextDetection::predict(const ImageView& image) {
+    return predict(image_view_to_mat(image));
+}
+
+vector<DetectionResult> TextDetection::predict(
+    const vector<ImageView>& images
+) {
+    vector<DetectionResult> results;
+    results.reserve(images.size());
+
+    for (const ImageView& image : images) {
+        results.push_back(predict(image));
     }
 
     return results;

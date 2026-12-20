@@ -139,6 +139,35 @@ The models are owned via `std::unique_ptr` and moved into the pipeline; both
 instances can be moved in as
 `std::make_unique<ppcpp::PPOCRv6TextDetection>(std::move(detector))`.
 
+### Raw image buffers (`ImageView`)
+
+For callers with raw 8-bit BGR buffers (camera frames, screenshots, other
+vision libraries), pass a non-owning `ppcpp::ImageView` instead of a `cv::Mat`:
+
+```cpp
+#include <image/image_view.hpp>
+
+// pixels: 8-bit BGR, tightly packed or row-strided
+ppcpp::ImageView view(
+    pixels.data(),
+    width,
+    height,
+    stride_bytes // optional; defaults to width * 3
+);
+
+ppcpp::OCRResult result = pipeline.predict(view);
+
+ppcpp::PPOCRv6TextDetection detector;
+ppcpp::DetectionResult boxes = detector.predict(view);
+
+ppcpp::PPOCRv6TextRecognition recognizer;
+ppcpp::RecognitionResult text = recognizer.predict(view);
+```
+
+`ImageView` does not own memory; the buffer must remain valid for the duration
+of the `predict()` call. The existing `cv::Mat` and file-path overloads remain
+available and unchanged.
+
 ## Integrating with CMake
 
 Requirements: CMake >= 3.20, a C++17 compiler (GCC 11+ recommended; tested

@@ -7,7 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 project(ppcpp
-    VERSION 1.0.0
+    VERSION 1.1.0
     LANGUAGES C CXX
 )
 
@@ -67,6 +67,16 @@ add_subdirectory(${YAML_CPP_DIR})
 
 # INTERNAL LIBRARIES
 
+# LIB: image
+set(IMAGE_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/image"
+)
+add_library(image INTERFACE)
+target_include_directories(image
+    INTERFACE
+        ${IMAGE_DIR}/include
+)
+
 # LIB: config
 set(CONFIG_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/src/config"
@@ -110,6 +120,7 @@ target_include_directories(text_recognition
 target_link_libraries(text_recognition
     PUBLIC
         opencv_deps
+        image
         onnxruntime
     PRIVATE
         onnx_session
@@ -132,6 +143,7 @@ target_include_directories(text_detection
 target_link_libraries(text_detection
     PUBLIC
         opencv_deps
+        image
     PRIVATE
         onnx_session
         yaml-cpp::yaml-cpp
@@ -152,6 +164,7 @@ target_include_directories(ocr_pipeline
 target_link_libraries(ocr_pipeline
     PUBLIC
         opencv_deps
+        image
         text_detection
         text_recognition
 )
@@ -183,6 +196,7 @@ set_target_properties(${PROJECT_NAME}_shared PROPERTIES
 
 foreach(target ${PROJECT_NAME}_static ${PROJECT_NAME}_shared)
     target_include_directories(${target} PUBLIC
+        "${IMAGE_DIR}/include"
         "${TEXT_RECOGNITION_DIR}/include"
         "${TEXT_DETECTION_DIR}/include"
         "${OCR_PIPELINE_DIR}/include"
@@ -290,6 +304,8 @@ add_custom_target(dist ALL
         "${TEXT_DETECTION_DIR}/include" "${DIST_DIR}/include"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${OCR_PIPELINE_DIR}/include" "${DIST_DIR}/include"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${IMAGE_DIR}/include" "${DIST_DIR}/include"
 
     # Third-party headers
     COMMAND ${CMAKE_COMMAND} -E copy_directory

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <opencv2/core.hpp>
+#include <image/image_view.hpp>
 
 #include <text_detection/text_detection.hpp>
 #include <text_recognition/text_recognition.hpp>
@@ -77,6 +78,39 @@ public:
      */
     [[nodiscard]]
     OCRResult predict(const cv::Mat& image) const;
+
+    /**
+     * Runs detection, cropping and recognition on one 8-bit BGR image view.
+     *
+     * Args:
+     *     image: Non-owning BGR image view.
+     *
+     * Returns:
+     *     Combined OCR result with boxes in original image coordinates.
+     *
+     * Throws:
+     *     std::invalid_argument: If the image view is empty or invalid.
+     */
+    [[nodiscard]]
+    OCRResult predict(const ImageView& image) const;
+
+    /**
+     * Runs detection, cropping and recognition on a batch of 8-bit BGR image
+     * views.
+     *
+     * Args:
+     *     images: Non-owning BGR image views.
+     *
+     * Returns:
+     *     One OCRResult per image view, in input order.
+     *
+     * Throws:
+     *     std::invalid_argument: If any image view is empty or invalid.
+     */
+    [[nodiscard]]
+    std::vector<OCRResult> predict(
+        const std::vector<ImageView>& images
+    ) const;
 
     /**
      * Runs detection, cropping and recognition on a batch of images.

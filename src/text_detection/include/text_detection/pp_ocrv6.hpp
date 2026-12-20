@@ -130,6 +130,8 @@ public:
     PPOCRv6TextDetection(const PPOCRv6TextDetection&) = delete;
     PPOCRv6TextDetection& operator=(const PPOCRv6TextDetection&) = delete;
 
+    using TextDetection::predict;
+
     DetectionResult predict(
         const Mat& image
     ) override;

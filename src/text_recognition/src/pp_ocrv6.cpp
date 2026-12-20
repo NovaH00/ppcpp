@@ -17,6 +17,16 @@ using Self = PPOCRv6TextRecognition;
 
 namespace {
 
+cv::Mat image_view_to_mat(const ImageView& image) {
+    return cv::Mat(
+        image.height(),
+        image.width(),
+        CV_8UC3,
+        const_cast<std::uint8_t*>(image.data()),
+        static_cast<std::size_t>(image.stride_bytes())
+    );
+}
+
 string get_model_dir(PPOCRv6TRVariant variant) {
     const string base = (data_dir() / "models").string();
 
@@ -226,6 +236,27 @@ vector<RecognitionResult> Self::predict(
 
     for (const string& image_path : image_paths) {
         results.push_back(predict(image_path));
+    }
+
+    return results;
+}
+
+// ------------------------------------------------------------
+// TextRecognition convenience overloads
+// ------------------------------------------------------------
+
+RecognitionResult TextRecognition::predict(const ImageView& image) {
+    return predict(image_view_to_mat(image));
+}
+
+vector<RecognitionResult> TextRecognition::predict(
+    const vector<ImageView>& images
+) {
+    vector<RecognitionResult> results;
+    results.reserve(images.size());
+
+    for (const ImageView& image : images) {
+        results.push_back(predict(image));
     }
 
     return results;
