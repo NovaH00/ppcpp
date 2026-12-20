@@ -23,7 +23,7 @@ src/
       pp_ocrv6_preprocessor.cpp # Resize/normalize/batch preprocessing
   ocr_pipeline/                 # Detection -> crop -> recognition orchestration
     include/ocr_pipeline/
-      ocr_pipeline.hpp          # OcrPipeline, OcrResult, OcrLine, OcrPipelineConfig
+      ocr_pipeline.hpp          # OCRPipeline, OCRResult, OCRLine, OCRPipelineConfig
     src/ocr_pipeline.cpp
   text_detection/               # PP-OCRv6 text detection module
     include/text_detection/
@@ -203,9 +203,9 @@ preprocessing does not pad images to a common size.
 
 ## OCR pipeline
 
-`ppcpp::OcrPipeline` composes a `TextDetection` and a `TextRecognition` model
+`ppcpp::OCRPipeline` composes a `TextDetection` and a `TextRecognition` model
 (owned via `std::unique_ptr` and passed with `std::move`), perspective-crops each
 detected quad, runs recognition, filters by confidence if configured, and returns
-`OcrResult` lines sorted in reading order. Each `OcrLine` contains the original
+`OCRResult` lines sorted in reading order. Each `OCRLine` contains the original
 `DetectedTextBox` coordinates, recognized text, token details, and both
 detection and recognition confidences.

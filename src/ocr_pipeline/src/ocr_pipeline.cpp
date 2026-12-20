@@ -69,7 +69,7 @@ cv::Mat crop_text_box(
 }
 
 void sort_reading_order(
-    std::vector<OcrLine>& lines,
+    std::vector<OCRLine>& lines,
     float y_tolerance
 ) {
     if (lines.empty()) {
@@ -79,12 +79,12 @@ void sort_reading_order(
     std::sort(
         lines.begin(),
         lines.end(),
-        [](const OcrLine& a, const OcrLine& b) {
+        [](const OCRLine& a, const OCRLine& b) {
             return a.box.top_left.y < b.box.top_left.y;
         }
     );
 
-    std::vector<OcrLine> ordered;
+    std::vector<OCRLine> ordered;
     ordered.reserve(lines.size());
 
     std::size_t row_begin = 0;
@@ -100,7 +100,7 @@ void sort_reading_order(
         std::sort(
             lines.begin() + static_cast<std::ptrdiff_t>(row_begin),
             lines.begin() + static_cast<std::ptrdiff_t>(row_end),
-            [](const OcrLine& a, const OcrLine& b) {
+            [](const OCRLine& a, const OCRLine& b) {
                 return a.box.top_left.x < b.box.top_left.x;
             }
         );
@@ -117,10 +117,10 @@ void sort_reading_order(
 
 } // namespace
 
-OcrPipeline::OcrPipeline(
+OCRPipeline::OCRPipeline(
     std::unique_ptr<TextDetection> detector,
     std::unique_ptr<TextRecognition> recognizer,
-    OcrPipelineConfig config
+    OCRPipelineConfig config
 )
     : m_detector(std::move(detector)),
       m_recognizer(std::move(recognizer)),
@@ -138,14 +138,14 @@ OcrPipeline::OcrPipeline(
     }
 }
 
-OcrResult OcrPipeline::predict(const cv::Mat& image) const {
+OCRResult OCRPipeline::predict(const cv::Mat& image) const {
     if (image.empty()) {
         throw std::invalid_argument("Input image is empty");
     }
 
     const DetectionResult detection = m_detector->predict(image);
 
-    OcrResult result;
+    OCRResult result;
     result.lines.reserve(detection.text_boxes.size());
 
     for (const DetectedTextBox& box : detection.text_boxes) {
@@ -165,7 +165,7 @@ OcrResult OcrPipeline::predict(const cv::Mat& image) const {
             continue;
         }
 
-        result.lines.push_back(OcrLine{
+        result.lines.push_back(OCRLine{
             box,
             std::move(recognition.text),
             std::move(recognition.tokens),
@@ -178,10 +178,10 @@ OcrResult OcrPipeline::predict(const cv::Mat& image) const {
     return result;
 }
 
-std::vector<OcrResult> OcrPipeline::predict(
+std::vector<OCRResult> OCRPipeline::predict(
     const std::vector<cv::Mat>& images
 ) const {
-    std::vector<OcrResult> results;
+    std::vector<OCRResult> results;
     results.reserve(images.size());
 
     for (const cv::Mat& image : images) {
@@ -191,7 +191,7 @@ std::vector<OcrResult> OcrPipeline::predict(
     return results;
 }
 
-OcrResult OcrPipeline::predict(const std::string& image_path) const {
+OCRResult OCRPipeline::predict(const std::string& image_path) const {
     cv::Mat image = cv::imread(image_path);
 
     if (image.empty()) {
@@ -201,10 +201,10 @@ OcrResult OcrPipeline::predict(const std::string& image_path) const {
     return predict(image);
 }
 
-std::vector<OcrResult> OcrPipeline::predict(
+std::vector<OCRResult> OCRPipeline::predict(
     const std::vector<std::string>& image_paths
 ) const {
-    std::vector<OcrResult> results;
+    std::vector<OCRResult> results;
     results.reserve(image_paths.size());
 
     for (const std::string& image_path : image_paths) {

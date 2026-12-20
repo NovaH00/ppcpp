@@ -55,7 +55,7 @@ At runtime the library locates `data/models/` in this order:
 
 ## Full OCR Pipeline
 
-`ppcpp::OcrPipeline` composes a text detector and a text recognizer into a
+`ppcpp::OCRPipeline` composes a text detector and a text recognizer into a
 single detection -> perspective crop -> recognition flow. It owns the models,
 returns extracted text together with the original-image box coordinates, and
 orders lines in reading order (top-to-bottom, then left-to-right).
@@ -75,7 +75,7 @@ orders lines in reading order (top-to-bottom, then left-to-right).
 int main() {
     cv::Mat image = cv::imread("page.png");
 
-    ppcpp::OcrPipeline pipeline(
+    ppcpp::OCRPipeline pipeline(
         std::make_unique<ppcpp::PPOCRv6TextDetection>(
             ppcpp::PPOCRv6TDVariant::MEDIUM
         ),
@@ -84,9 +84,9 @@ int main() {
         )
     );
 
-    const ppcpp::OcrResult result = pipeline.predict(image);
+    const ppcpp::OCRResult result = pipeline.predict(image);
 
-    for (const ppcpp::OcrLine& line : result.lines) {
+    for (const ppcpp::OCRLine& line : result.lines) {
         std::cout << "'" << line.text << "'"
                   << " det=" << line.detection_confidence
                   << " rec=" << line.recognition_confidence
@@ -108,7 +108,7 @@ int main() {
 }
 ```
 
-Each `ppcpp::OcrLine` exposes:
+Each `ppcpp::OCRLine` exposes:
 
 - `box`: `DetectedTextBox` with `top_left`, `top_right`, `bottom_right`,
   `bottom_left` and `confidence` in original image coordinates.
@@ -116,18 +116,18 @@ Each `ppcpp::OcrLine` exposes:
 - `tokens`: `vector<RecognizedToken>` with per-character id, text and confidence.
 - `detection_confidence` and `recognition_confidence`: scores from both stages.
 
-Optional filtering/ordering is controlled by `ppcpp::OcrPipelineConfig`
+Optional filtering/ordering is controlled by `ppcpp::OCRPipelineConfig`
 (`sort_y_tolerance`, `keep_empty_text`, `min_detection_confidence`,
 `min_recognition_confidence`):
 
 ```cpp
-ppcpp::OcrPipelineConfig config;
+ppcpp::OCRPipelineConfig config;
 config.sort_y_tolerance = 4.0f;
 config.keep_empty_text = false;
 config.min_detection_confidence = 0.3f;
 config.min_recognition_confidence = 0.5f;
 
-ppcpp::OcrPipeline pipeline(
+ppcpp::OCRPipeline pipeline(
     std::make_unique<ppcpp::PPOCRv6TextDetection>(),
     std::make_unique<ppcpp::PPOCRv6TextRecognition>(),
     config

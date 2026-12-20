@@ -12,7 +12,7 @@
 namespace ppcpp {
 
 /** One detected and recognized text region. */
-struct OcrLine {
+struct OCRLine {
     DetectedTextBox box;                 // Quad in original image coordinates.
     std::string text;                    // Recognized text.
     std::vector<RecognizedToken> tokens; // Recognition token details.
@@ -21,12 +21,12 @@ struct OcrLine {
 };
 
 /** OCR output for one image. */
-struct OcrResult {
-    std::vector<OcrLine> lines; // Lines in reading order (top-to-bottom, left-to-right).
+struct OCRResult {
+    std::vector<OCRLine> lines; // Lines in reading order (top-to-bottom, left-to-right).
 };
 
 /** Options controlling crop filtering and result ordering. */
-struct OcrPipelineConfig {
+struct OCRPipelineConfig {
     float sort_y_tolerance = 4.0f;          // Y tolerance (pixels) for grouping lines into rows.
     bool keep_empty_text = false;           // Keep lines whose recognized text is empty.
     float min_detection_confidence = 0.0f;  // Drop boxes below this detection confidence.
@@ -39,7 +39,7 @@ struct OcrPipelineConfig {
  * The pipeline owns the detector and recognizer models and returns combined
  * OCR results preserving the original-image box coordinates.
  */
-class OcrPipeline {
+class OCRPipeline {
 public:
     /**
      * Constructs an OCR pipeline owning the given models.
@@ -52,16 +52,16 @@ public:
      * Throws:
      *     std::invalid_argument: If a model is null or the config is invalid.
      */
-    OcrPipeline(
+    OCRPipeline(
         std::unique_ptr<TextDetection> detector,
         std::unique_ptr<TextRecognition> recognizer,
-        OcrPipelineConfig config = {}
+        OCRPipelineConfig config = {}
     );
 
-    OcrPipeline(OcrPipeline&&) noexcept = default;
-    OcrPipeline& operator=(OcrPipeline&&) noexcept = default;
-    OcrPipeline(const OcrPipeline&) = delete;
-    OcrPipeline& operator=(const OcrPipeline&) = delete;
+    OCRPipeline(OCRPipeline&&) noexcept = default;
+    OCRPipeline& operator=(OCRPipeline&&) noexcept = default;
+    OCRPipeline(const OCRPipeline&) = delete;
+    OCRPipeline& operator=(const OCRPipeline&) = delete;
 
     /**
      * Runs detection, cropping and recognition on one image.
@@ -76,7 +76,7 @@ public:
      *     std::invalid_argument: If the image is empty.
      */
     [[nodiscard]]
-    OcrResult predict(const cv::Mat& image) const;
+    OCRResult predict(const cv::Mat& image) const;
 
     /**
      * Runs detection, cropping and recognition on a batch of images.
@@ -85,13 +85,13 @@ public:
      *     images: Input BGR images.
      *
      * Returns:
-     *     One OcrResult per input image, in input order.
+     *     One OCRResult per input image, in input order.
      *
      * Throws:
      *     std::invalid_argument: If any image is empty.
      */
     [[nodiscard]]
-    std::vector<OcrResult> predict(
+    std::vector<OCRResult> predict(
         const std::vector<cv::Mat>& images
     ) const;
 
@@ -108,7 +108,7 @@ public:
      *     std::invalid_argument: If the image cannot be read.
      */
     [[nodiscard]]
-    OcrResult predict(const std::string& image_path) const;
+    OCRResult predict(const std::string& image_path) const;
 
     /**
      * Runs the pipeline on images loaded from disk.
@@ -117,13 +117,13 @@ public:
      *     image_paths: Paths to readable image files.
      *
      * Returns:
-     *     One OcrResult per path, in input order.
+     *     One OCRResult per path, in input order.
      *
      * Throws:
      *     std::invalid_argument: If any image cannot be read.
      */
     [[nodiscard]]
-    std::vector<OcrResult> predict(
+    std::vector<OCRResult> predict(
         const std::vector<std::string>& image_paths
     ) const;
 
@@ -134,14 +134,14 @@ public:
      *     Pipeline configuration.
      */
     [[nodiscard]]
-    const OcrPipelineConfig& config() const noexcept {
+    const OCRPipelineConfig& config() const noexcept {
         return m_config;
     }
 
 private:
     std::unique_ptr<TextDetection> m_detector;
     std::unique_ptr<TextRecognition> m_recognizer;
-    OcrPipelineConfig m_config;
+    OCRPipelineConfig m_config;
 };
 
 } // namespace ppcpp

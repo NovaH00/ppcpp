@@ -21,7 +21,7 @@ int main() {
         return 1;
     }
 
-    ppcpp::OcrPipeline pipeline(
+    ppcpp::OCRPipeline pipeline(
         std::make_unique<ppcpp::PPOCRv6TextDetection>(
             ppcpp::PPOCRv6TDVariant::MEDIUM
         ),
@@ -30,7 +30,7 @@ int main() {
         )
     );
 
-    const ppcpp::OcrResult result = pipeline.predict(img);
+    const ppcpp::OCRResult result = pipeline.predict(img);
 
     // Left panel: original image with detection boxes.
     cv::Mat left_panel = img.clone();
