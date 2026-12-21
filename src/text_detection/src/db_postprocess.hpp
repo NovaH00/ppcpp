@@ -3,7 +3,7 @@
 #include <vector>
 #include <opencv2/core.hpp>
 
-#include <text_detection/pp_ocrv6.hpp>
+#include <ppcpp/text_detection/pp_ocrv6.hpp>
 
 namespace ppcpp {
 

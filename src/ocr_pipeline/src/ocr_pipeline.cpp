@@ -1,4 +1,4 @@
-#include <ocr_pipeline/ocr_pipeline.hpp>
+#include <ppcpp/ocr_pipeline/ocr_pipeline.hpp>
 
 #include <algorithm>
 #include <cmath>

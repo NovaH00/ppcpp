@@ -7,9 +7,9 @@
 #include <opencv2/imgproc.hpp>
 #include <opencv2/imgcodecs.hpp>
 
-#include <ocr_pipeline/ocr_pipeline.hpp>
-#include <text_detection/pp_ocrv6.hpp>
-#include <text_recognition/pp_ocrv6.hpp>
+#include <ppcpp/ocr_pipeline/ocr_pipeline.hpp>
+#include <ppcpp/text_detection/pp_ocrv6.hpp>
+#include <ppcpp/text_recognition/pp_ocrv6.hpp>
 
 int main() {
     const std::string input_path = "many_words.png";

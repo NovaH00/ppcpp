@@ -5,10 +5,10 @@
 #include <vector>
 
 #include <opencv2/core.hpp>
-#include <image/image_view.hpp>
+#include <ppcpp/image/image_view.hpp>
 
-#include <text_detection/text_detection.hpp>
-#include <text_recognition/text_recognition.hpp>
+#include <ppcpp/text_detection/text_detection.hpp>
+#include <ppcpp/text_recognition/text_recognition.hpp>
 
 namespace ppcpp {
 

@@ -3,7 +3,7 @@
 #include <vector>
 #include <string>
 #include <opencv2/core.hpp>
-#include <image/image_view.hpp>
+#include <ppcpp/image/image_view.hpp>
 
 namespace ppcpp {
 

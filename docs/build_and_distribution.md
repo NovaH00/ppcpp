@@ -7,28 +7,32 @@ the demo is built separately.
 ## Architecture
 
 ```text
+include/                        # Top-level public umbrella headers
+  ppcpp/ppcpp.hpp               # Includes all public ppcpp headers
 src/
-  config/                       # Runtime config headers (ppcpp namespace)
-    include/config/
+  config/
+    include/ppcpp/config/
       model_config.hpp          # ModelConfig: ONNX Runtime session options
       data_path.hpp             # Relocatable data/ directory resolution
   onnx_session/                 # Internal inference wrapper (ONNX Runtime)
-    onnx_session.hpp/.cpp       # ONNXSession, TensorInput, make_tensor_input
+    include/ppcpp/onnx_session/
+      onnx_session.hpp          # ONNXSession, TensorInput, make_tensor_input
+    onnx_session.cpp
   text_recognition/             # PP-OCRv6 text recognition module
-    include/text_recognition/
+    include/ppcpp/text_recognition/
       text_recognition.hpp      # TextRecognition interface, result structs
       pp_ocrv6.hpp              # PPOCRv6Preprocessor + PPOCRv6TextRecognition
     src/
       pp_ocrv6.cpp              # Model paths, charset loading, CTC decoding
       pp_ocrv6_preprocessor.cpp # Resize/normalize preprocessing
   image/                        # ImageView (non-owning raw BGR image view)
-    include/image/image_view.hpp
+    include/ppcpp/image/image_view.hpp
   ocr_pipeline/                 # Detection -> crop -> recognition orchestration
-    include/ocr_pipeline/
+    include/ppcpp/ocr_pipeline/
       ocr_pipeline.hpp          # OCRPipeline, OCRResult, OCRLine, OCRPipelineConfig
     src/ocr_pipeline.cpp
   text_detection/               # PP-OCRv6 text detection module
-    include/text_detection/
+    include/ppcpp/text_detection/
       text_detection.hpp        # TextDetection interface, box/result structs
       pp_ocrv6.hpp              # DetectionConfig, preprocessor, PPOCRv6TextDetection
     src/
@@ -97,12 +101,14 @@ build/dist/
   licenses/                     # Full third-party license texts
   data/                         # Model files and inference.yml metadata
   include/
-    image/                      # image_view.hpp
-    config/                     # model_config.hpp, data_path.hpp
-    onnx_session/               # onnx_session.hpp
-    text_recognition/           # public recognition headers
-    text_detection/             # public detection headers
-    ocr_pipeline/               # public pipeline headers
+    ppcpp/                      # All ppcpp public headers
+      ppcpp.hpp                 # Umbrella header including the full public API
+      image/                    # image_view.hpp
+      config/                   # model_config.hpp, data_path.hpp
+      onnx_session/             # onnx_session.hpp
+      text_recognition/         # public recognition headers
+      text_detection/           # public detection headers
+      ocr_pipeline/             # public pipeline headers
     opencv5/                    # OpenCV headers (include path: include/opencv5)
     yaml-cpp/                   # yaml-cpp headers
     *.h, core/                  # ONNX Runtime headers
@@ -168,7 +174,7 @@ lines on the right.
 Recognition:
 
 ```cpp
-#include <text_recognition/pp_ocrv6.hpp>
+#include <ppcpp/text_recognition/pp_ocrv6.hpp>
 
 ppcpp::PPOCRv6TextRecognition recognizer(ppcpp::PPOCRv6TRVariant::MEDIUM);
 ppcpp::RecognitionResult result = recognizer.predict(cv::imread("line.png"));
@@ -177,7 +183,7 @@ ppcpp::RecognitionResult result = recognizer.predict(cv::imread("line.png"));
 Detection:
 
 ```cpp
-#include <text_detection/pp_ocrv6.hpp>
+#include <ppcpp/text_detection/pp_ocrv6.hpp>
 
 ppcpp::PPOCRv6TextDetection detector(ppcpp::PPOCRv6TDVariant::MEDIUM);
 ppcpp::DetectionResult result = detector.predict(cv::imread("page.png"));
@@ -215,12 +221,12 @@ detection and recognition confidences.
 
 ### Raw image views (`ImageView`)
 
-`ppcpp::ImageView` (header `<image/image_view.hpp>`) is a non-owning 8-bit BGR
+`ppcpp::ImageView` (header `<ppcpp/image/image_view.hpp>`) is a non-owning 8-bit BGR
 image view. It wraps raw buffers such as camera frames, screenshots or buffers
 from other vision libraries without exposing OpenCV types in the call:
 
 ```cpp
-#include <image/image_view.hpp>
+#include <ppcpp/image/image_view.hpp>
 
 // pixels: 8-bit BGR buffer, tightly packed or row-strided
 ppcpp::ImageView view(

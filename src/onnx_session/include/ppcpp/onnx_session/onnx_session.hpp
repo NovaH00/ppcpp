@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include <config/model_config.hpp>
+#include <ppcpp/config/model_config.hpp>
 #include <opencv2/core.hpp>
 
 namespace ppcpp {

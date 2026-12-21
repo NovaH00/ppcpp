@@ -1,4 +1,4 @@
-#include "onnx_session.hpp"
+#include <ppcpp/onnx_session/onnx_session.hpp>
 
 #include <limits>
 #include <stdexcept>

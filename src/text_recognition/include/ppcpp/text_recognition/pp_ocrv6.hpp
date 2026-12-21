@@ -4,9 +4,9 @@
 #include <string>
 #include <unordered_map>
 #include <opencv2/core.hpp>
-#include <onnx_session/onnx_session.hpp>
+#include <ppcpp/onnx_session/onnx_session.hpp>
 #include "text_recognition.hpp"
-#include <config/model_config.hpp>
+#include <ppcpp/config/model_config.hpp>
 
 namespace ppcpp {
 

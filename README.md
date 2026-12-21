@@ -3,6 +3,18 @@
 C++17 ONNX Runtime implementation of PaddleOCR PP-OCRv6 text detection and text
 recognition, with OpenCV image I/O.
 
+All public headers live under the `ppcpp/` include prefix:
+
+```cpp
+#include <ppcpp/ppcpp.hpp> // umbrella: all public API
+
+// or selective:
+#include <ppcpp/text_detection/pp_ocrv6.hpp>
+#include <ppcpp/text_recognition/pp_ocrv6.hpp>
+#include <ppcpp/ocr_pipeline/ocr_pipeline.hpp>
+#include <ppcpp/image/image_view.hpp>
+```
+
 ## Usage
 
 ```cpp
@@ -11,8 +23,8 @@ recognition, with OpenCV image I/O.
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
-#include <text_detection/pp_ocrv6.hpp>
-#include <text_recognition/pp_ocrv6.hpp>
+#include <ppcpp/text_detection/pp_ocrv6.hpp>
+#include <ppcpp/text_recognition/pp_ocrv6.hpp>
 
 int main() {
     cv::Mat image = cv::imread("page.png");
@@ -68,9 +80,9 @@ orders lines in reading order (top-to-bottom, then left-to-right).
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
-#include <ocr_pipeline/ocr_pipeline.hpp>
-#include <text_detection/pp_ocrv6.hpp>
-#include <text_recognition/pp_ocrv6.hpp>
+#include <ppcpp/ocr_pipeline/ocr_pipeline.hpp>
+#include <ppcpp/text_detection/pp_ocrv6.hpp>
+#include <ppcpp/text_recognition/pp_ocrv6.hpp>
 
 int main() {
     cv::Mat image = cv::imread("page.png");
@@ -145,7 +157,7 @@ For callers with raw 8-bit BGR buffers (camera frames, screenshots, other
 vision libraries), pass a non-owning `ppcpp::ImageView` instead of a `cv::Mat`:
 
 ```cpp
-#include <image/image_view.hpp>
+#include <ppcpp/image/image_view.hpp>
 
 // pixels: 8-bit BGR, tightly packed or row-strided
 ppcpp::ImageView view(
@@ -225,7 +237,7 @@ target_link_libraries(my_app PRIVATE ppcpp_shared)
 ```
 
 The `ppcpp_shared`/`ppcpp_static` targets propagate the required public include
-directories (including `<onnx_session/...>` and `<config/...>`) and third-party
+directories (including `<ppcpp/onnx_session/...>` and `<ppcpp/config/...>`) and third-party
 link dependencies (`opencv_deps`, `onnxruntime`, `config`).
 
 Alternatively, build the cloned project first and use its `build/dist/`

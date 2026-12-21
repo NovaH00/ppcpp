@@ -1,4 +1,4 @@
-#include <text_recognition/pp_ocrv6.hpp>
+#include <ppcpp/text_recognition/pp_ocrv6.hpp>
 
 #include <algorithm>
 #include <cmath>

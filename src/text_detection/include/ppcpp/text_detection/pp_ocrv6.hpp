@@ -4,8 +4,8 @@
 #include <string>
 #include <opencv2/core.hpp>
 
-#include <config/model_config.hpp>
-#include <onnx_session/onnx_session.hpp>
+#include <ppcpp/config/model_config.hpp>
+#include <ppcpp/onnx_session/onnx_session.hpp>
 #include "text_detection.hpp"
 
 

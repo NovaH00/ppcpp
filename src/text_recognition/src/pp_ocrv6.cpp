@@ -4,8 +4,8 @@
 #include <opencv2/core.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <yaml-cpp/yaml.h>
-#include <config/data_path.hpp>
-#include <text_recognition/pp_ocrv6.hpp>
+#include <ppcpp/config/data_path.hpp>
+#include <ppcpp/text_recognition/pp_ocrv6.hpp>
 
 namespace ppcpp {
 

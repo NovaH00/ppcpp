@@ -11,7 +11,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 project(ppcpp
-    VERSION 1.1.1
+    VERSION 2.0.0
     LANGUAGES C CXX
 )
 
@@ -100,7 +100,7 @@ add_library(onnx_session OBJECT
 )
 target_include_directories(onnx_session
     PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${ONNX_SESSION_DIR}/include
 )
 target_link_libraries(onnx_session
     PUBLIC
@@ -200,11 +200,12 @@ set_target_properties(${PROJECT_NAME}_shared PROPERTIES
 
 foreach(target ${PROJECT_NAME}_static ${PROJECT_NAME}_shared)
     target_include_directories(${target} PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${ONNX_SESSION_DIR}/include"
         "${IMAGE_DIR}/include"
         "${TEXT_RECOGNITION_DIR}/include"
         "${TEXT_DETECTION_DIR}/include"
         "${OCR_PIPELINE_DIR}/include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src"
     )
 
     target_link_libraries(${target}
@@ -244,7 +245,6 @@ endforeach()
 add_custom_target(dist ALL
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${DIST_DIR}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${DIST_DIR}/lib"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${DIST_DIR}/include/onnx_session"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${DIST_DIR}/lib/cmake/ppcpp"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${DIST_DIR}/licenses"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${DIST_DIR}/data"
@@ -298,10 +298,11 @@ add_custom_target(dist ALL
 
     # Public headers
     COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${DIST_DIR}/include"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CONFIG_DIR}/include" "${DIST_DIR}/include"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${ONNX_SESSION_DIR}/onnx_session.hpp"
-        "${DIST_DIR}/include/onnx_session/onnx_session.hpp"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${ONNX_SESSION_DIR}/include" "${DIST_DIR}/include"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${TEXT_RECOGNITION_DIR}/include" "${DIST_DIR}/include"
     COMMAND ${CMAKE_COMMAND} -E copy_directory

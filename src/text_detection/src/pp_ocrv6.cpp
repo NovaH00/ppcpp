@@ -1,4 +1,4 @@
-#include <text_detection/pp_ocrv6.hpp>
+#include <ppcpp/text_detection/pp_ocrv6.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 #include <yaml-cpp/yaml.h>
-#include <config/data_path.hpp>
+#include <ppcpp/config/data_path.hpp>
 
 #include "db_postprocess.hpp"
 
